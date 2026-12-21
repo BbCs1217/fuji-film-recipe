@@ -16,6 +16,8 @@ final class Model: ObservableObject {
     @Published var busy = false
     /// 마지막 쓰기 직전의 슬롯. '되돌리기'에 쓴다.
     @Published var undo: SlotSnapshot?
+    /// 마지막으로 연결한 카메라의 펌웨어. 시험하지 않은 버전이면 쓰기 전 확인 창에서 알린다.
+    private var firmware: String?
 
     let folder: URL
     /// 앱이 켜져 있는 동안 하나만 쓴다 (CameraConnection 설명 참고).
@@ -130,6 +132,7 @@ final class Model: ObservableObject {
         run("카메라를 읽는 중…") { cam in
             let state = try cam.readSlots()
             self.slots = state.slots
+            self.firmware = state.firmware
             return "\(state.model) 펌웨어 \(state.firmware) 연결됨"
         }
     }
@@ -137,32 +140,25 @@ final class Model: ObservableObject {
     func write(to slot: Int) {
         guard let recipe = selected, !busy else { return }
         let old = slots.first { $0.slot == slot }?.name ?? ""
-        guard confirm("C\(slot)에 \"\(recipe.name)\"을(를) 쓸까요?",
-                      old.isEmpty ? "쓰기 전에 C1~C7 전체를 백업합니다." : "지금 들어 있는 \"\(old)\"을(를) 덮어씁니다. 쓰기 전에 C1~C7 전체를 백업합니다.",
-                      "쓰기") else { return }
-        run("C\(slot)에 쓰는 중… 케이블을 뽑지 마세요.") { cam in
-            try self.finish(cam.write(recipe.writes(), to: slot, backupsIn: self.backupsFolder), slot, "\"\(recipe.name)\"을(를) C\(slot)에 쓰고 확인했습니다")
-        }
+        guard confirmWrite("C\(slot)에 \"\(recipe.name)\"을(를) 쓸까요?",
+                           old.isEmpty ? "쓰기 전에 C1~C7 전체를 백업합니다." : "지금 들어 있는 \"\(old)\"을(를) 덮어씁니다. 쓰기 전에 C1~C7 전체를 백업합니다.",
+                           "쓰기") else { return }
+        runWrite("C\(slot)에 쓰는 중… 케이블을 뽑지 마세요.", recipe.writes, to: slot, done: "\"\(recipe.name)\"을(를) C\(slot)에 쓰고 확인했습니다.")
     }
 
     func reset(slot: Int) {
         guard !busy else { return }
         let old = slots.first { $0.slot == slot }?.name ?? ""
-        guard confirm("C\(slot)을(를) 초기화할까요?",
-                      (old.isEmpty ? "" : "지금 들어 있는 \"\(old)\"이(가) 지워집니다. ") + "이름을 비우고 레시피 항목을 모두 기본값으로 돌립니다. 그 전에 C1~C7 전체를 백업합니다.",
-                      "초기화") else { return }
-        run("C\(slot)을(를) 초기화하는 중… 케이블을 뽑지 마세요.") { cam in
-            try self.finish(cam.write(SlotWriter.resetWrites(), to: slot, backupsIn: self.backupsFolder), slot, "C\(slot)을(를) 초기화했습니다")
-        }
+        guard confirmWrite("C\(slot)을(를) 초기화할까요?",
+                           (old.isEmpty ? "" : "지금 들어 있는 \"\(old)\"이(가) 지워집니다. ") + "이름을 비우고 레시피 항목을 모두 기본값으로 돌립니다. 그 전에 C1~C7 전체를 백업합니다.",
+                           "초기화") else { return }
+        runWrite("C\(slot)을(를) 초기화하는 중… 케이블을 뽑지 마세요.", SlotWriter.resetWrites, to: slot, done: "C\(slot)을(를) 초기화했습니다.")
     }
 
     func undoLastWrite() {
-        guard let undo, !busy, confirm("C\(undo.slot)을(를) 마지막 쓰기 전으로 되돌릴까요?", "빈 슬롯이었다면 기본값이 든 이름 없는 슬롯이 됩니다.", "되돌리기") else { return }
-        run("C\(undo.slot)을(를) 되돌리는 중… 케이블을 뽑지 마세요.") { cam in
-            let message = try self.finish(cam.write(SlotWriter.restoreWrites(undo), to: undo.slot, backupsIn: self.backupsFolder), undo.slot, "C\(undo.slot)을(를) 되돌렸습니다")
-            self.undo = nil
-            return message
-        }
+        guard let undo, !busy, confirmWrite("C\(undo.slot)을(를) 마지막 쓰기 전으로 되돌릴까요?", "빈 슬롯이었다면 기본값이 든 이름 없는 슬롯이 됩니다.", "되돌리기") else { return }
+        runWrite("C\(undo.slot)을(를) 되돌리는 중… 케이블을 뽑지 마세요.", { try SlotWriter.restoreWrites(undo) }, to: undo.slot,
+                 undoing: true, done: "C\(undo.slot)을(를) 되돌렸습니다.")
     }
 
     func importSlot(_ slot: SlotSnapshot) {
@@ -174,14 +170,31 @@ final class Model: ObservableObject {
         } catch { report("\(error)", error: true) }
     }
 
-    private func finish(_ result: (before: CameraBackup, backup: URL, report: WriteReport), _ slot: Int, _ message: String) throws -> String {
-        slots = result.report.after
-        undo = result.before.slots[slot - 1]
-        guard result.report.isClean else {
-            let others = result.report.otherSlotsChanged.map { "C\($0) 변경됨" }
-            throw PTPError.malformed("쓰기 후 확인 실패 — " + (result.report.mismatches + others).joined(separator: ", ") + ". 백업: \(result.backup.lastPathComponent)")
+    /// 쓰고 나서 되돌리기를 준비한다. 쓰다가 실패해도 슬롯이 일부 바뀌었을 수 있으므로 마찬가지다.
+    /// `undoing`이면 끝까지 성공했을 때만 `undo`를 비운다. 실패하면 처음 상태로 다시 되돌릴 수 있게 남겨 둔다.
+    private func runWrite(_ label: String, _ writes: @escaping () throws -> [PropertyWrite], to slot: Int, undoing: Bool = false, done: String) {
+        run(label) { cam in
+            let result: (before: CameraBackup, backup: URL, report: WriteReport)
+            do {
+                result = try cam.write(writes(), to: slot, backupsIn: self.backupsFolder) { firmware in
+                    // 확인 창에서 알린 펌웨어일 때만 쓴다. 그 사이 카메라가 바뀌었다면 멈추고, 다음 확인 창에서 알린다.
+                    defer { self.firmware = firmware }
+                    return firmware == self.firmware
+                }
+            } catch let failure as WriteFailure {
+                if !undoing { self.undo = failure.before.slots[slot - 1] }
+                self.slots = (try? cam.readSlots().slots) ?? []
+                throw failure
+            }
+            self.slots = result.report.after
+            if !undoing { self.undo = result.before.slots[slot - 1] }
+            guard result.report.isClean else {
+                let others = result.report.otherSlotsChanged.map { "C\($0) 변경됨" }
+                throw PTPError.malformed("쓰기 후 확인 실패 — " + (result.report.mismatches + others).joined(separator: ", ") + ". 백업: \(result.backup.lastPathComponent)")
+            }
+            if undoing { self.undo = nil }
+            return done
         }
-        return message + (CameraConnection.testedFirmware.contains(result.before.firmware) ? "." : " (펌웨어 \(result.before.firmware)는 처음 시험한 버전입니다).")
     }
 
     private func run(_ label: String, _ work: @escaping (CameraConnection) throws -> String) {
@@ -204,6 +217,12 @@ final class Model: ObservableObject {
 
     /// 자가 시험에서는 확인 창을 건너뛴다.
     var skipsConfirmation = false
+
+    /// 카메라에 쓰기 전의 확인 창. 시험하지 않은 펌웨어면 경고를 붙인다.
+    private func confirmWrite(_ title: String, _ detail: String, _ action: String) -> Bool {
+        let untested = firmware.flatMap { CameraConnection.testedFirmware.contains($0) ? nil : $0 }
+        return confirm(title, detail + (untested.map { "\n\n주의: 이 앱은 펌웨어 \($0)에서 아직 시험하지 않았습니다. 값이 다르게 들어갈 수 있습니다." } ?? ""), action)
+    }
 
     private func confirm(_ title: String, _ detail: String, _ action: String) -> Bool {
         if skipsConfirmation { return true }

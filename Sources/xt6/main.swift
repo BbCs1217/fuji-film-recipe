@@ -53,10 +53,23 @@ func printPlan(_ writes: [PropertyWrite]) {
     }
 }
 
-func apply(_ writes: [PropertyWrite], slot: Int, _ cam: CameraConnection) throws {
-    let (before, url, report) = try cam.write(writes, to: slot, backupsIn: backupsDirectory)
-    print("쓰기 전 백업: \(url.path)")
-    if !CameraConnection.testedFirmware.contains(before.firmware) { print("참고: 펌웨어 \(before.firmware)에서는 아직 시험하지 않았습니다.") }
+func apply(_ writes: [PropertyWrite], slot: Int, acceptsUntested: Bool, _ cam: CameraConnection) throws {
+    let report: WriteReport
+    do {
+        let result = try cam.write(writes, to: slot, backupsIn: backupsDirectory) { firmware in
+            print("경고: 펌웨어 \(firmware)에서는 아직 시험하지 않았습니다." + (acceptsUntested ? "" : " 그래도 쓰려면 --untested-firmware를 붙이세요."))
+            return acceptsUntested
+        }
+        print("쓰기 전 백업: \(result.backup.path)")
+        report = result.report
+    } catch let failure as WriteFailure {
+        // 되돌리다 실패했다면 방금 만든 백업은 이미 어긋난 상태이므로, 처음에 고른 백업을 다시 쓴다.
+        let good = args[0] == "restore" ? args[1] : failure.backup.path
+        print("쓰기 전 백업: \(failure.backup.path)")
+        print("C\(slot)이(가) 일부만 바뀌었을 수 있습니다. 되돌리려면:")
+        print("  xt6 restore \"\(good)\" --slot \(slot) --write" + (acceptsUntested ? " --untested-firmware" : ""))
+        throw failure.cause
+    }
     report.sideEffects.forEach { print("참고, 쓰지 않은 항목이 바뀜: \($0)") }
     report.mismatches.forEach { print("불일치: \($0)") }
     if !report.otherSlotsChanged.isEmpty { print("다른 슬롯이 바뀜: \(report.otherSlotsChanged.map { "C\($0)" }.joined(separator: ", "))") }
@@ -74,6 +87,7 @@ let usage = """
   xt6 load <레시피.json> --slot N [--write]    레시피를 CN에 쓰기 (--write가 없으면 계획만 출력)
   xt6 reset --slot N [--write]                CN의 이름을 비우고 기본값으로 초기화
   xt6 restore <백업.json> --slot N [--write]   백업에서 CN 되돌리기
+시험하지 않은 펌웨어의 카메라에 쓰려면 --write와 함께 --untested-firmware를 붙입니다.
 """
 
 func fail(_ message: String, _ code: Int32) -> Never { print(message); exit(code) }
@@ -101,7 +115,7 @@ do {
         let file = URL(fileURLWithPath: args[1])
         let writes = args[0] == "reset" ? try SlotWriter.resetWrites() : args[0] == "load"
             ? try Recipe.parse(Data(contentsOf: file)).writes()
-            : try SlotWriter.restoreWrites(try CameraBackup.load(file).slots.first { $0.slot == slot }!)
+            : try SlotWriter.restoreWrites(try CameraBackup.load(file).slotToRestore(slot))
         print("C\(slot)에 쓸 항목:")
         printPlan(writes)
         guard args.contains("--write") else { fail("계획만 출력했습니다. 실제로 쓰려면 --write를 붙이세요.", 0) }
@@ -112,7 +126,7 @@ do {
     try cam.open()
     defer { cam.close() }
     if let pending {
-        try apply(pending.writes, slot: pending.slot, cam)
+        try apply(pending.writes, slot: pending.slot, acceptsUntested: args.contains("--untested-firmware"), cam)
     } else if args[0] == "probe" {
         try probe(cam)
     } else if args[0] == "backup" {

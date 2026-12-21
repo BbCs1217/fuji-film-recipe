@@ -1,6 +1,8 @@
 # X-T6 Recipe
 
-Fujifilm X-T6의 커스텀 슬롯 C1~C7에 필름 레시피를 USB로 넣는 Mac 앱입니다. 개인용으로 만든 비공식 도구입니다.
+Fujifilm X-T6의 커스텀 슬롯 C1~C7에 필름 레시피를 USB로 넣는 Mac 앱입니다.
+
+> 개인용으로 만든 비공식 도구이며 FUJIFILM과 관련이 없습니다. 공개되지 않은 방식으로 카메라 설정을 바꾸므로, 사용에 따른 책임은 사용자 본인에게 있습니다.
 
 - fujistyleapp.com의 레시피 페이지 주소로 레시피를 가져옵니다.
 - 레시피를 편집하고 원하는 슬롯에 씁니다.
@@ -9,7 +11,7 @@ Fujifilm X-T6의 커스텀 슬롯 C1~C7에 필름 레시피를 USB로 넣는 Mac
 
 ## 필요한 것
 
-- Fujifilm X-T6. 다른 기종은 앱이 거부합니다. 실제로 시험한 펌웨어는 1.00입니다.
+- Fujifilm X-T6. 다른 기종은 앱이 거부합니다. 실제로 시험한 펌웨어는 1.00이고, 다른 버전이면 쓰기 전에 경고합니다.
 - macOS 26 이상
 - Command Line Tools (`xcode-select --install`). Xcode는 없어도 됩니다.
 
@@ -31,7 +33,7 @@ cd fuji-film-recipe
 2. 앱 오른쪽의 **읽기**를 누르면 C1~C7이 나타납니다.
 3. 왼쪽에서 레시피를 고르고, 넣을 슬롯의 **쓰기**를 누릅니다.
 
-쓰는 중에는 케이블을 뽑지 마세요.
+쓰는 중에는 케이블을 뽑지 마세요. 쓰다가 실패하면 슬롯이 일부만 바뀔 수 있습니다. 이때도 카메라 칸 아래의 되돌리기로 쓰기 전 상태로 돌아갈 수 있습니다.
 
 | 하고 싶은 일 | 위치 |
 |---|---|
@@ -60,7 +62,7 @@ swift run xt6 reset --slot 7 --write
 swift run xt6 restore backups/<백업>.json --slot 7 --write
 ```
 
-`load`, `reset`, `restore`는 `--write`를 붙여야 카메라에 씁니다. 전체 명령은 `swift run xt6`로 볼 수 있습니다.
+`load`, `reset`, `restore`는 `--write`를 붙여야 카메라에 씁니다. 시험하지 않은 펌웨어에 쓰려면 `--untested-firmware`도 붙여야 합니다. 전체 명령은 `swift run xt6`로 볼 수 있습니다.
 
 `xt6 settings`로 받은 파일에는 카메라 시리얼 번호와 Wi-Fi 정보가 들어 있을 수 있으니 공유하지 마세요. `backups/`는 Git에 올라가지 않습니다.
 
@@ -90,3 +92,7 @@ swift run xt6 restore backups/<백업>.json --slot 7 --write
 ```
 
 가상 카메라로 시험하므로 카메라를 연결하지 않아도 됩니다.
+
+## 라이선스
+
+코드는 [MIT 라이선스](LICENSE)입니다. `recipes/`의 레시피는 fujistyleapp.com 사용자들이 만든 것으로 이 라이선스에 포함되지 않습니다. 작성자와 출처는 각 파일의 `author`와 `source`에 있습니다.

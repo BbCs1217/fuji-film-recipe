@@ -7,6 +7,7 @@ final class FakeXT6: PropertyPort {
     var cursor = 1
     var cursorWritten = false
     var ignoreWrites: Set<UInt16> = []
+    var refuseWrites: Set<UInt16> = []
     var created: Set<Int> = []
     var slots: [[UInt16: Data]]
     let live: [UInt16: Data]
@@ -37,7 +38,7 @@ final class FakeXT6: PropertyPort {
     func write(_ p: UInt16, _ value: Data) throws {
         if p == Slot.cursor { cursor = Int(value[0]); cursorWritten = true; return }
         let s = slots[cursor - 1]
-        guard s[p] != nil else { throw PTPError.response(0x200A, hex(p)) }
+        guard s[p] != nil, !refuseWrites.contains(p) else { throw PTPError.response(0x200A, hex(p)) }
         let mono = Codes.monochrome.contains(UInt16(s[0xD192]![0]))
         if (p == 0xD19F && mono) || ((p == 0xD193 || p == 0xD194) && !mono) || (p == 0xD19C && s[0xD199] != Self.u16(0x8007)) {
             throw PTPError.response(0x201C, hex(p))
@@ -129,6 +130,26 @@ func rejectsBadRecipes(_ json: String) {
     #expect(throws: PartialWriteError.self) { try SlotWriter.apply(bad, to: 7, on: cam, before: before) }
     #expect(cam.slots[6][0xD192] == FakeXT6.u16(1))
     #expect(cam.cursor == 1)
+}
+
+@Test func partialWriteCanBeRestored() throws {
+    let cam = FakeXT6()
+    let before = try SlotWriter.apply(try recipe(#"{"name":"OLD","filmSimulation":"velvia","color":2}"#).writes(), to: 7, on: cam, before: try cam.snapshotAll()).after
+    cam.refuseWrites = [0xD19D]
+    #expect(throws: PartialWriteError.self) { try SlotWriter.apply(try recipe(full).writes(), to: 7, on: cam, before: before) }
+    #expect(cam.slots[6][0xD192] == FakeXT6.u16(21))
+
+    cam.refuseWrites = []
+    let undo = try SlotWriter.apply(try SlotWriter.restoreWrites(before[6]), to: 7, on: cam, before: try cam.snapshotAll())
+    #expect(undo.isClean && undo.after == before)
+}
+
+@Test func restoreNeedsMatchingBackup() throws {
+    let slots = try FakeXT6().snapshotAll()
+    func backup(_ model: String, _ slots: [SlotSnapshot]) -> CameraBackup { CameraBackup(model: model, firmware: "1.00", date: Date(), slots: slots) }
+    #expect(try backup("X-T6", slots).slotToRestore(7) == slots[6])
+    #expect(throws: RecipeError.self) { try backup("X-T6", Array(slots.prefix(6))).slotToRestore(7) }
+    #expect(throws: RecipeError.self) { try backup("X100VI", slots).slotToRestore(7) }
 }
 
 @Test(arguments: [

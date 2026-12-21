@@ -72,6 +72,15 @@ public struct CameraBackup: Codable {
         decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(CameraBackup.self, from: Data(contentsOf: url))
     }
+
+    /// 되돌리기에 쓸 슬롯. 다른 기종의 백업은 값의 뜻이 달라 쓰지 않는다.
+    public func slotToRestore(_ slot: Int) throws -> SlotSnapshot {
+        guard model == CameraConnection.supportedModel else {
+            throw RecipeError("\(CameraConnection.supportedModel) 백업이 아닙니다 (백업한 카메라: \(model))")
+        }
+        guard let found = slots.first(where: { $0.slot == slot }) else { throw RecipeError("백업에 C\(slot)이(가) 없습니다") }
+        return found
+    }
 }
 
 public extension PropertyPort {
