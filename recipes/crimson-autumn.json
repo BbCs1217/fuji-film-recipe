@@ -1,0 +1,22 @@
+{
+  "author" : "Darren Cho",
+  "clarity" : 0,
+  "color" : 1,
+  "colorChrome" : "off",
+  "colorChromeFXBlue" : "off",
+  "dynamicRange" : 400,
+  "filmSimulation" : "forte-chrome",
+  "grain" : "off",
+  "highISONR" : 0,
+  "highlight" : -0.5,
+  "name" : "Crimson Autumn",
+  "shadow" : -2,
+  "sharpness" : -1,
+  "smoothSkin" : "off",
+  "source" : "https://www.fujistyleapp.com/ko/fujifilm-recipes/crimson-autumn-95c4a77c/",
+  "whiteBalance" : "white-priority",
+  "whiteBalanceShift" : {
+    "blue" : -3,
+    "red" : 3
+  }
+}

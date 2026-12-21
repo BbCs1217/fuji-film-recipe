@@ -1,0 +1,23 @@
+{
+  "author" : "jtania",
+  "clarity" : -1,
+  "color" : 3,
+  "colorChrome" : "off",
+  "colorChromeFXBlue" : "off",
+  "dynamicRange" : 0,
+  "filmSimulation" : "classic-chrome",
+  "grain" : "off",
+  "highISONR" : 0,
+  "highlight" : -1,
+  "name" : "Summer Drift",
+  "notes" : "원본 카메라 X-T30",
+  "shadow" : -1,
+  "sharpness" : -1,
+  "smoothSkin" : "off",
+  "source" : "https://www.fujistyleapp.com/ko/fujifilm-recipes/summer-drift-1ef67540/",
+  "whiteBalance" : "5700K",
+  "whiteBalanceShift" : {
+    "blue" : -2,
+    "red" : -3
+  }
+}

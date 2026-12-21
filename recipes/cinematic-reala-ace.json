@@ -1,0 +1,23 @@
+{
+  "author" : "theo-s",
+  "clarity" : 0,
+  "color" : 3,
+  "colorChrome" : "weak",
+  "colorChromeFXBlue" : "strong",
+  "dynamicRange" : 400,
+  "filmSimulation" : "reala-ace",
+  "grain" : "off",
+  "highISONR" : -4,
+  "highlight" : -2,
+  "name" : "Cinematic Reala Ace",
+  "notes" : "ISO 600-800\n원본 카메라 X-T5",
+  "shadow" : 1,
+  "sharpness" : -2,
+  "smoothSkin" : "off",
+  "source" : "https://www.fujistyleapp.com/ko/fujifilm-recipes/cinematic-reala-ace-beac54e4/",
+  "whiteBalance" : "white-priority",
+  "whiteBalanceShift" : {
+    "blue" : -5,
+    "red" : 4
+  }
+}

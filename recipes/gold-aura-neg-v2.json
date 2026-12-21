@@ -1,0 +1,23 @@
+{
+  "author" : "ap.vzn",
+  "clarity" : 0,
+  "color" : 4,
+  "colorChrome" : "strong",
+  "colorChromeFXBlue" : "off",
+  "dynamicRange" : 400,
+  "filmSimulation" : "nostalgic-neg",
+  "grain" : "weak-small",
+  "highISONR" : -4,
+  "highlight" : -2,
+  "name" : "Gold Aura Neg (v2)",
+  "notes" : "ISO 80-800\n노출 보정 -2/3 to +1\n원본 카메라 X100VI",
+  "shadow" : 1,
+  "sharpness" : -1,
+  "smoothSkin" : "off",
+  "source" : "https://www.fujistyleapp.com/ko/fujifilm-recipes/gold-aura-neg-v2-f6229081/",
+  "whiteBalance" : "fluorescent-1",
+  "whiteBalanceShift" : {
+    "blue" : -2,
+    "red" : -4
+  }
+}

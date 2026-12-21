@@ -1,0 +1,23 @@
+{
+  "author" : "Kat",
+  "clarity" : 0,
+  "color" : 1,
+  "colorChrome" : "weak",
+  "colorChromeFXBlue" : "weak",
+  "dynamicRange" : 0,
+  "filmSimulation" : "classic-neg",
+  "grain" : "weak-small",
+  "highISONR" : -4,
+  "highlight" : -1,
+  "name" : "Classic continental",
+  "notes" : "원본 카메라 X-T5",
+  "shadow" : -0.5,
+  "sharpness" : -1,
+  "smoothSkin" : "off",
+  "source" : "https://www.fujistyleapp.com/ko/fujifilm-recipes/classic-continental-ac236abc/",
+  "whiteBalance" : "auto",
+  "whiteBalanceShift" : {
+    "blue" : -2,
+    "red" : 3
+  }
+}

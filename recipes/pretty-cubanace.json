@@ -1,0 +1,23 @@
+{
+  "author" : "JONNYFL",
+  "clarity" : -4,
+  "color" : 1,
+  "colorChrome" : "strong",
+  "colorChromeFXBlue" : "strong",
+  "dynamicRange" : 400,
+  "filmSimulation" : "reala-ace",
+  "grain" : "strong-large",
+  "highISONR" : 0,
+  "highlight" : -2,
+  "name" : "Pretty CubanAce",
+  "notes" : "원본 카메라 X-H2S",
+  "shadow" : 1.5,
+  "sharpness" : 0,
+  "smoothSkin" : "off",
+  "source" : "https://www.fujistyleapp.com/ko/fujifilm-recipes/pretty-cubanace-9e0b8ee5/",
+  "whiteBalance" : "white-priority",
+  "whiteBalanceShift" : {
+    "blue" : -5,
+    "red" : 4
+  }
+}
